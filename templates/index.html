@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor de Corrección RIPS</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="background-elements">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <main class="container">
+        <header class="glass-header">
+            <div class="logo">
+                <i data-lucide="activity" class="icon-primary"></i>
+                <h1>Motor de Corrección CSV</h1>
+            </div>
+            <p>Sube tus archivos RIPS (CSV) para validación y estandarización automática.</p>
+        </header>
+
+        <section class="glass-card">
+            <!-- Upload Area -->
+            <div class="upload-area" id="drop-zone">
+                <i data-lucide="upload-cloud" class="icon-large"></i>
+                <h3>Arrastra tus archivos aquí</h3>
+                <p>O haz clic para seleccionar (soporta múltiples CSV)</p>
+                <input type="file" id="file-input" multiple accept=".csv, .json" hidden>
+            </div>
+
+            <!-- File List -->
+            <div id="file-list" class="file-list"></div>
+
+            <!-- Options -->
+            <div class="options-panel">
+                <div class="toggle-group">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="auto-detect" checked>
+                        <span class="slider"></span>
+                    </label>
+                    <div class="toggle-label">
+                        <span class="label-title">Detección Automática de Fechas</span>
+                        <span class="label-desc">El motor inferirá el mes/año objetivo leyendo el contenido.</span>
+                    </div>
+                </div>
+
+                <div class="manual-date-group hidden" id="manual-date-group">
+                    <div class="form-group">
+                        <label for="mes">Mes Objetivo</label>
+                        <select id="mes">
+                            <option value="">Seleccionar mes...</option>
+                            <option value="1">Enero</option>
+                            <option value="2">Febrero</option>
+                            <option value="3">Marzo</option>
+                            <option value="4">Abril</option>
+                            <option value="5">Mayo</option>
+                            <option value="6">Junio</option>
+                            <option value="7">Julio</option>
+                            <option value="8">Agosto</option>
+                            <option value="9">Septiembre</option>
+                            <option value="10">Octubre</option>
+                            <option value="11">Noviembre</option>
+                            <option value="12">Diciembre</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="anio">Año Objetivo</label>
+                        <input type="number" id="anio" min="2000" max="2100" placeholder="Ej: 2026">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <button class="btn-process" id="btn-process" disabled>
+                <span>Procesar Archivos</span>
+                <i data-lucide="zap"></i>
+            </button>
+        </section>
+
+        <!-- Result Section -->
+        <section class="glass-card result-section hidden" id="result-section">
+            <div class="result-header">
+                <i data-lucide="check-circle" class="icon-success" id="result-icon"></i>
+                <h2 id="result-title">Proceso Completado</h2>
+            </div>
+            <p id="result-message"></p>
+            <div class="result-actions">
+                <button class="btn-secondary" id="btn-reset">
+                    <i data-lucide="refresh-cw"></i> Nuevo Proceso
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Overlay Loader -->
+    <div class="loader-overlay hidden" id="loader">
+        <div class="spinner"></div>
+        <p>Procesando reglas de corrección...</p>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

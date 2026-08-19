@@ -904,7 +904,7 @@ def corregir_diagnosticos_duplicados(df):
 
     for idx in df.index:
         principal = str(df.at[idx, 'codDiagnosticoPrincipal']).strip()
-        if principal in ['', '.null.', 'nan']:
+        if principal.lower() in ['', '.null.', 'nan', 'none', 'null']:
             continue
 
         diagnosticos_vistos = {principal}
@@ -915,7 +915,7 @@ def corregir_diagnosticos_duplicados(df):
                 continue
 
             valor = str(valor).strip()
-            if valor in ['', '.null.']:
+            if valor.lower() in ['', '.null.', 'nan', 'none', 'null']:
                 continue
 
             if valor in diagnosticos_vistos:
@@ -925,9 +925,9 @@ def corregir_diagnosticos_duplicados(df):
                     'corregir_diagnosticos_duplicados',
                     columna,
                     valor,
-                    '.null.'
+                    'null'
                 )
-                df.at[idx, columna] = '.null.'
+                df.at[idx, columna] = 'null'
                 total_modificados += 1
             else:
                 diagnosticos_vistos.add(valor)

@@ -2,7 +2,7 @@
 
 Motor automatizado para la validación, limpieza, estandarización y corrección de inconsistencias en archivos CSV de RIPS y facturación de servicios de salud en Colombia.
 
-## 📁 Estructura del Proyecto
+##  Estructura del Proyecto
 
 ```
 correccion_csv/
@@ -19,7 +19,7 @@ correccion_csv/
     └── PRUEBA V1/V2/V3.py        # Scripts de pruebas e iteraciones de desarrollo
 ```
 
-## 🚀 Requisitos e Instalación
+##  Requisitos e Instalación
 
 ### Requisitos Previos
 * Python 3.8+
@@ -29,7 +29,7 @@ correccion_csv/
 pip install pandas numpy openpyxl
 ```
 
-## ⚙️ Uso
+##  Uso
 
 ### Ejecutar Corrección de RIPS
 ```bash
