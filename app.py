@@ -26,6 +26,12 @@ def limpiar_fuente():
 def index():
     return render_template('index.html')
 
+PROGRESS = {'current': 0, 'total': 0, 'message': 'Esperando...'}
+
+@app.route('/api/progress', methods=['GET'])
+def get_progress():
+    return jsonify(PROGRESS)
+
 @app.route('/api/procesar', methods=['POST'])
 def procesar():
     if 'files[]' not in request.files:
@@ -64,13 +70,23 @@ def procesar():
             file.save(file_path)
             nombres_archivos.append(filename)
     
+    # Estado global de progreso
+    global PROGRESS
+    PROGRESS = {'current': 0, 'total': 0, 'message': 'Iniciando procesamiento...'}
+
+    def update_progress(current, total, message):
+        PROGRESS['current'] = current
+        PROGRESS['total'] = total
+        PROGRESS['message'] = f"Procesando {message}..." if current < total else message
+
     # Llamar al motor de procesamiento
     try:
         procesar_multiples_archivos(
             carpeta_fuente=DIR_FUENTE,
             anio_objetivo=anio,
             mes_objetivo=mes,
-            buscar_en_descargas=False
+            buscar_en_descargas=False,
+            progress_callback=update_progress
         )
         return jsonify({
             'success': True,

@@ -329,19 +329,21 @@ def reubicar_fechas_mes_objetivo(df, anio_objetivo, mes_objetivo):
     print('FUNCIÓN: reubicar_fechas_mes_objetivo')
     print('-' * 70)
 
-    columnas_requeridas = ['fechaInicioAtencion', 'fechaEgreso']
-    if not all(col in df.columns for col in columnas_requeridas):
-        print('No existen las columnas requeridas (fechaInicioAtencion, fechaEgreso).')
-        return df
-
     total_inicio_egreso = 0
     total_suministro = 0
     total_dispensacion = 0
 
     ultimo_dia_mes = calendar.monthrange(anio_objetivo, mes_objetivo)[1]
 
-    inicio_original = pd.to_datetime(df['fechaInicioAtencion'], errors='coerce')
-    egreso_original = pd.to_datetime(df['fechaEgreso'], errors='coerce')
+    if 'fechaInicioAtencion' in df.columns:
+        inicio_original = pd.to_datetime(df['fechaInicioAtencion'], errors='coerce')
+    else:
+        inicio_original = pd.Series(pd.NaT, index=df.index)
+
+    if 'fechaEgreso' in df.columns:
+        egreso_original = pd.to_datetime(df['fechaEgreso'], errors='coerce')
+    else:
+        egreso_original = pd.Series(pd.NaT, index=df.index)
 
     mascara_hospitalizacion = inicio_original.notna() & egreso_original.notna()
 
@@ -546,13 +548,15 @@ def corregir_finalidades_por_diagnostico(df, ruta_equivalencias_cups=None):
     print('\n' + '-' * 70)
     print('FUNCIÓN: corregir_finalidades_por_diagnostico')
     print('-' * 70)
+    
+    codDiagnosticoPrincipal_upper = df['codDiagnosticoPrincipal'].fillna('').astype(str).str.upper()
 
     # Z300 - Z309 -> Finalidad 19
     diagnosticos_z30 = [f'Z30{i}' for i in range(10)]
     mascara_z30 = (
         (df['tipoRegistro'] == 'procedimientos') &
         (df['finalidadTecnologiaSalud'] == '11') &
-        (df['codDiagnosticoPrincipal'].isin(diagnosticos_z30))
+        (codDiagnosticoPrincipal_upper.isin(diagnosticos_z30))
     )
     cantidad_z30 = mascara_z30.sum()
 
@@ -574,7 +578,7 @@ def corregir_finalidades_por_diagnostico(df, ruta_equivalencias_cups=None):
     mascara_z31 = (
         (df['tipoRegistro'] == 'procedimientos') &
         (df['finalidadTecnologiaSalud'] == '11') &
-        (df['codDiagnosticoPrincipal'].isin(diagnosticos_z31))
+        (codDiagnosticoPrincipal_upper.isin(diagnosticos_z31))
     )
     cantidad_z31 = mascara_z31.sum()
 
@@ -596,7 +600,7 @@ def corregir_finalidades_por_diagnostico(df, ruta_equivalencias_cups=None):
     mascara_z32_z36 = (
         (df['tipoRegistro'] == 'procedimientos') &
         (df['finalidadTecnologiaSalud'] == '11') &
-        (df['codDiagnosticoPrincipal'].isin(diagnosticos_z32_z36))
+        (codDiagnosticoPrincipal_upper.isin(diagnosticos_z32_z36))
     )
     cantidad_z32_z36 = mascara_z32_z36.sum()
 
@@ -660,7 +664,7 @@ def corregir_finalidades_por_diagnostico(df, ruta_equivalencias_cups=None):
         (df['tipoRegistro'] == 'procedimientos') &
         (df['finalidadTecnologiaSalud'] == '11') &
         (df['codProcedimiento'].fillna('').str.startswith('90')) &
-        (df['codDiagnosticoPrincipal'].fillna('').str.startswith('Z'))
+        (codDiagnosticoPrincipal_upper.str.startswith('Z'))
     )
     cantidad_proc90_z = mascara_proc90_z.sum()
 
@@ -682,8 +686,8 @@ def corregir_finalidades_por_diagnostico(df, ruta_equivalencias_cups=None):
         (df['tipoRegistro'] == 'procedimientos') &
         (df['finalidadTecnologiaSalud'] == '11') &
         (df['codProcedimiento'].fillna('').str.startswith('90')) &
-        (~df['codDiagnosticoPrincipal'].fillna('').str.startswith('Z')) &
-        (df['codDiagnosticoPrincipal'].fillna('').ne(''))
+        (~codDiagnosticoPrincipal_upper.str.startswith('Z')) &
+        (codDiagnosticoPrincipal_upper.ne(''))
     )
     cantidad_proc90_no_z = mascara_proc90_no_z.sum()
 
@@ -785,7 +789,7 @@ def corregir_sexo_por_reglas(df):
 
     mascara = (
         (df['finalidadTecnologiaSalud'].fillna('') == '23') &
-        (df['codSexo'].fillna('') != 'F')
+        (df['codSexo'].fillna('').astype(str).str.strip().str.upper() != 'F')
     )
     cantidad = mascara.sum()
 
@@ -804,8 +808,8 @@ def corregir_sexo_por_reglas(df):
     # DX Z124 -> SEXO F
     if 'codDiagnosticoPrincipal' in df.columns:
         mascara_z124 = (
-            (df['codDiagnosticoPrincipal'].fillna('') == 'Z124') &
-            (df['codSexo'].fillna('') != 'F')
+            (df['codDiagnosticoPrincipal'].fillna('').str.upper() == 'Z124') &
+            (df['codSexo'].fillna('').astype(str).str.strip().str.upper() != 'F')
         )
         cantidad_z124 = mascara_z124.sum()
 
@@ -890,49 +894,61 @@ def corregir_diagnosticos_duplicados(df):
     print('FUNCIÓN: corregir_diagnosticos_duplicados')
     print('-' * 70)
 
-    if 'codDiagnosticoPrincipal' not in df.columns:
-        print('No existe la columna codDiagnosticoPrincipal')
-        return df
-
-    columnas_relacionadas = [col for col in df.columns if 'codDiagnosticoRelacionado' in col]
-
-    if not columnas_relacionadas:
-        print('No se encontraron columnas de diagnósticos relacionados.')
-        return df
-
     total_modificados = 0
 
-    for idx in df.index:
-        principal = str(df.at[idx, 'codDiagnosticoPrincipal']).strip()
-        if principal.lower() in ['', '.null.', 'nan', 'none', 'null']:
+    grupos_diagnosticos = [
+        {
+            'principal': 'codDiagnosticoPrincipal',
+            'relacionadas': [col for col in df.columns if col.startswith('codDiagnosticoRelacionado') and 'E' not in col]
+        },
+        {
+            'principal': 'codDiagnosticoPrincipalE',
+            'relacionadas': [col for col in df.columns if col.startswith('codDiagnosticoRelacionadoE')]
+        }
+    ]
+
+    for grupo in grupos_diagnosticos:
+        col_principal = grupo['principal']
+        cols_relacionadas = grupo['relacionadas']
+
+        if col_principal not in df.columns or not cols_relacionadas:
             continue
 
-        diagnosticos_vistos = {principal}
-
-        for columna in columnas_relacionadas:
-            valor = df.at[idx, columna]
-            if pd.isna(valor):
+        for idx in df.index:
+            principal = str(df.at[idx, col_principal]).strip()
+            if principal.lower() in ['', '.null.', 'nan', 'none', 'null']:
                 continue
 
-            valor = str(valor).strip()
-            if valor.lower() in ['', '.null.', 'nan', 'none', 'null']:
-                continue
+            diagnosticos_vistos = {principal}
 
-            if valor in diagnosticos_vistos:
-                registrar_correccion(
-                    df,
-                    idx,
-                    'corregir_diagnosticos_duplicados',
-                    columna,
-                    valor,
-                    'null'
-                )
-                df.at[idx, columna] = 'null'
-                total_modificados += 1
-            else:
-                diagnosticos_vistos.add(valor)
+            for columna in cols_relacionadas:
+                valor = df.at[idx, columna]
+                if pd.isna(valor):
+                    continue
 
-    print(f'Diagnósticos relacionados corregidos: {total_modificados}')
+                valor = str(valor).strip()
+                if valor.lower() in ['', '.null.', 'nan', 'none', 'null']:
+                    continue
+
+                if valor in diagnosticos_vistos:
+                    registrar_correccion(
+                        df,
+                        idx,
+                        'corregir_diagnosticos_duplicados',
+                        columna,
+                        valor,
+                        'null'
+                    )
+                    df.at[idx, columna] = 'null'
+                    total_modificados += 1
+                else:
+                    diagnosticos_vistos.add(valor)
+
+    if total_modificados == 0:
+        print('No se encontraron diagnósticos duplicados o no existen las columnas requeridas.')
+    else:
+        print(f'Diagnósticos relacionados corregidos: {total_modificados}')
+        
     print('-' * 70)
     return df
 
@@ -951,7 +967,7 @@ def corregir_num_consultas_prenatal(df):
 
     for idx in df.index:
         valor_original = str(df.at[idx, 'numConsultasCPrenatal']).strip()
-        if valor_original in ['', '.null.', 'nan', 'None']:
+        if valor_original.lower() in ['', '.null.', 'nan', 'none', 'null']:
             continue
 
         try:
@@ -1106,7 +1122,7 @@ def procesar_un_archivo(ruta_entrada, anio_objetivo=None, mes_objetivo=None):
     df = corregir_causa_motivo_40(df)
     df = corregir_codtecnologia_sin_ceros(df)
     df = corregir_ium_por_cum(df)
-    #df = reubicar_fechas_mes_objetivo(df, anio_final, mes_final)
+    df = reubicar_fechas_mes_objetivo(df, anio_final, mes_final)
     df = corregir_finalidades_por_diagnostico(df)
     df = corregir_sexo_por_reglas(df)
     df = corregir_pais_origen(df)
@@ -1212,7 +1228,7 @@ def generar_consolidado_log_errores(dir_logs=DIR_LOGS, nombre_salida='CONSOLIDAD
         return None
 
 
-def procesar_multiples_archivos(carpeta_fuente=DIR_FUENTE, anio_objetivo=None, mes_objetivo=None, buscar_en_descargas=False):
+def procesar_multiples_archivos(carpeta_fuente=DIR_FUENTE, anio_objetivo=None, mes_objetivo=None, buscar_en_descargas=False, progress_callback=None):
     """Procesa todos los archivos CSV y JSON presentes exclusivamente en la carpeta fuente."""
     if buscar_en_descargas:
         buscar_e_importar_facturas(carpeta_destino=carpeta_fuente)
@@ -1240,11 +1256,18 @@ def procesar_multiples_archivos(carpeta_fuente=DIR_FUENTE, anio_objetivo=None, m
     print("=" * 80)
 
     procesados_exito = 0
+    total_archivos = len(archivos)
 
-    for ruta in archivos:
+    for i, ruta in enumerate(archivos):
+        if progress_callback:
+            progress_callback(i, total_archivos, os.path.basename(ruta))
+            
         resultado = procesar_un_archivo(ruta, anio_objetivo=anio_objetivo, mes_objetivo=mes_objetivo)
         if resultado:
             procesados_exito += 1
+
+    if progress_callback:
+        progress_callback(total_archivos, total_archivos, 'Generando consolidado...')
 
     print("\n" + "=" * 80)
     print(f"PROCESO DE LOTE FINALIZADO CON ÉXITO: {procesados_exito}/{len(archivos)} archivos procesados.")

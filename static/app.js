@@ -121,6 +121,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
         loader.classList.remove('hidden');
 
+        // Reset progress bar
+        const progressFill = document.getElementById('progress-fill');
+        const progressGlow = document.getElementById('progress-glow');
+        const progressPercentage = document.getElementById('progress-percentage');
+        const progressStatus = document.getElementById('progress-status');
+        
+        progressFill.style.width = '0%';
+        progressGlow.style.width = '0%';
+        progressPercentage.textContent = '0%';
+        progressStatus.textContent = 'Preparando...';
+
+        // Start polling for progress
+        const progressInterval = setInterval(async () => {
+            try {
+                const res = await fetch('/api/progress');
+                const prog = await res.json();
+                
+                let percent = 0;
+                if (prog.total > 0) {
+                    percent = Math.round((prog.current / prog.total) * 100);
+                }
+                
+                progressFill.style.width = `${percent}%`;
+                progressGlow.style.width = `${percent}%`;
+                progressPercentage.textContent = `${percent}%`;
+                progressStatus.textContent = prog.message;
+            } catch(e) {
+                // Ignore polling errors
+            }
+        }, 200);
+
         try {
             const response = await fetch('/api/procesar', {
                 method: 'POST',
@@ -129,31 +160,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await response.json();
 
-            loader.classList.add('hidden');
+            clearInterval(progressInterval);
+            progressFill.style.width = '100%';
+            progressGlow.style.width = '100%';
+            progressPercentage.textContent = '100%';
             
-            const resultIcon = document.getElementById('result-icon');
-            const resultTitle = document.getElementById('result-title');
-            const resultMessage = document.getElementById('result-message');
+            setTimeout(() => {
+                loader.classList.add('hidden');
+                
+                const resultIcon = document.getElementById('result-icon');
+                const resultTitle = document.getElementById('result-title');
+                const resultMessage = document.getElementById('result-message');
 
-            if (response.ok) {
-                resultIcon.setAttribute('data-lucide', 'check-circle');
-                resultIcon.className = 'icon-success';
-                resultTitle.textContent = 'Proceso Completado';
-                resultMessage.innerHTML = `${data.message}<br><br><b>Archivos guardados en:</b><br>${data.rutas.corregidos}<br>${data.rutas.logs}`;
-            } else {
-                resultIcon.setAttribute('data-lucide', 'alert-circle');
-                resultIcon.className = 'icon-error';
-                resultTitle.textContent = 'Error en el Proceso';
-                resultMessage.textContent = data.error || 'Ocurrió un error desconocido.';
-            }
+                if (response.ok) {
+                    resultIcon.setAttribute('data-lucide', 'check-circle');
+                    resultIcon.className = 'icon-success';
+                    resultTitle.textContent = 'Proceso Completado';
+                    resultMessage.innerHTML = `${data.message}<br><br><b>Archivos guardados en:</b><br>${data.rutas.corregidos}<br>${data.rutas.logs}`;
+                } else {
+                    resultIcon.setAttribute('data-lucide', 'alert-circle');
+                    resultIcon.className = 'icon-error';
+                    resultTitle.textContent = 'Error en el Proceso';
+                    resultMessage.textContent = data.error || 'Ocurrió un error desconocido.';
+                }
 
-            lucide.createIcons();
-            
-            // Show result, hide main form
-            document.querySelector('.glass-card').classList.add('hidden');
-            resultSection.classList.remove('hidden');
+                lucide.createIcons();
+                
+                // Show result, hide main form
+                document.querySelector('.glass-card').classList.add('hidden');
+                resultSection.classList.remove('hidden');
+            }, 500); // Give it a tiny delay to show 100%
 
         } catch (error) {
+            clearInterval(progressInterval);
             loader.classList.add('hidden');
             alert('Error de conexión con el servidor.');
         }
