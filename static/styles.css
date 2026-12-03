@@ -214,6 +214,18 @@ body {
     margin-bottom: 1rem;
 }
 
+.date-options {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 1.25rem;
+    transition: opacity 0.25s ease;
+}
+
+.date-options.disabled {
+    opacity: 0.35;
+    pointer-events: none;
+    filter: grayscale(1);
+}
+
 .toggle-label {
     display: flex;
     flex-direction: column;
@@ -490,4 +502,71 @@ select option {
 /* Utilities */
 .hidden {
     display: none !important;
+}
+
+/* Panel de validaciones pendientes */
+.validation-panel {
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    margin: 1.25rem 0;
+    text-align: left;
+}
+
+.validation-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 600;
+    color: #fbbf24;
+    margin-bottom: 0.75rem;
+}
+
+.validation-header i {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.validation-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.validation-list li {
+    font-size: 0.85rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    line-height: 1.55;
+}
+
+.validation-list li:last-child {
+    border-bottom: none;
+}
+
+.validation-file {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.validation-note {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin: 0.75rem 0 0;
+}
+
+/* Estado del consolidado en segundo plano */
+.consolidado-estado {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 0.75rem 0 0;
+}
+
+.consolidado-estado.consolidado-error {
+    color: #f87171;
 }

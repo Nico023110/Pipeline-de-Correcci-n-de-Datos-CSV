@@ -31,8 +31,8 @@
             <div class="upload-area" id="drop-zone">
                 <i data-lucide="upload-cloud" class="icon-large"></i>
                 <h3>Arrastra tus archivos aquí</h3>
-                <p>O haz clic para seleccionar (soporta múltiples CSV)</p>
-                <input type="file" id="file-input" multiple accept=".csv, .json" hidden>
+                <p>O haz clic para seleccionar (CSV, JSON o ZIP con varias facturas)</p>
+                <input type="file" id="file-input" multiple accept=".csv, .json, .zip" hidden>
             </div>
 
             <!-- File List -->
@@ -40,6 +40,18 @@
 
             <!-- Options -->
             <div class="options-panel">
+                <div class="toggle-group">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="fix-dates" checked>
+                        <span class="slider"></span>
+                    </label>
+                    <div class="toggle-label">
+                        <span class="label-title">Corrección de Fechas</span>
+                        <span class="label-desc">Elimina los registros de un año distinto al objetivo (reajustando los consecutivos) y reubica las fechas restantes dentro del periodo. Desactívalo para conservar el archivo tal cual.</span>
+                    </div>
+                </div>
+
+                <div id="date-options" class="date-options">
                 <div class="toggle-group">
                     <label class="toggle-switch">
                         <input type="checkbox" id="auto-detect" checked>
@@ -75,6 +87,7 @@
                         <input type="number" id="anio" min="2000" max="2100" placeholder="Ej: 2026">
                     </div>
                 </div>
+                </div>
             </div>
 
             <!-- Action Button -->
@@ -91,6 +104,15 @@
                 <h2 id="result-title">Proceso Completado</h2>
             </div>
             <p id="result-message"></p>
+            <p id="consolidado-estado" class="consolidado-estado hidden"></p>
+            <div id="validation-panel" class="validation-panel hidden">
+                <div class="validation-header">
+                    <i data-lucide="alert-triangle"></i>
+                    <span id="validation-title"></span>
+                </div>
+                <ul id="validation-list" class="validation-list"></ul>
+                <p class="validation-note">Estos casos no se corrigen automáticamente: hay que revisar el documento del paciente y corregirlo antes de radicar.</p>
+            </div>
             <div class="result-actions">
                 <button class="btn-secondary" id="btn-reset">
                     <i data-lucide="refresh-cw"></i> Nuevo Proceso

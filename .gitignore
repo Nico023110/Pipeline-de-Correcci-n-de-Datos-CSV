@@ -27,3 +27,8 @@ Thumbs.db
 .venv
 env/
 venv/
+
+# Respaldos de facturas corregidas a mano y archivos de prueba con datos reales
+respaldos_correcciones/
+test.json
+*.bak
